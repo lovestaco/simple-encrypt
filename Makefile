@@ -109,7 +109,7 @@ decrypt:
 	fi
 
 build:
-	go build -o liveapi-runner main.go
+	go build -o liveapi-runner .
 
 run: build
 	./liveapi-runner

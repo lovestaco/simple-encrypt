@@ -108,12 +108,7 @@ func deriveKeyFromPassword(password string, encryptedData []byte) ([]byte, []byt
 	return key, salt
 }
 
-var encryptedPrompt1 = `U2FsdGVkX19m6fJh5l4wmRHpxxCtvVug0ggB//oYEA+7TgpMWhQVaruZ0bLsNzUjaqfiN22MOcWD
-KIIDBsH1dCWhWQFSNnxUeLDCZ/ZC8eDsfMPMs4qGuy9lHlGZQN+61GeoGPrawylOaMURsvxZzXay
-J0RGAHUsMKvUq0EWy225amXjzCCoxFDgZYDXSrCCO7KbS3FZl3KOOKqaFljFxuV2b3s4+svcajWs
-x0bgb5Uydva6cCRPgbTZlU/HFhgVEdbq/4frufQyT9xc29odL7hvMQUU+/7Lq9eo6Xi0Zg+eKPV0
-iwUYXHUI39txTd0xik50U4cT8d1K4BmJy904/wx0aoamv29YLPKSaWprqgOnJo3i0Kb4Ozvx6V1i
-5CzVYS3GJ/lp0YKHbRpTNeN0lYh04pziKJ05hqPRt3A2DoLlz0+RlY1nJSujiz44lqL3`
+var encryptedPrompt1 = `U2FsdGVkX1/+o1IbMKBx0WyHwcd8sPjPW2eI65awRVxY3H/vsNZS+Yazd4nmXJ9LX71zYisxIc8A2phRWhdJ5tCQV78edr75OwkEeDrogCtn0eTxNfZFZBoZfUf/4hKvvNwAHn0RU66M8FIdmjpafraOBjg1iMVaiS305ETC+d7j3WtS9k/JvXM1jrJbdvD/p6J0QfTFihqrgZOUZVVLwpGz2dk285e8oMapzu4cFp+6Kk7Cr9Ss9SzwoSa+jK+byIwREQeejjM08YCl9+OuTj/9iftNHb5Q5Cg8lZ0AZUQOdpMC9qMRn2ob5qtI89YKi/LBwn4WHFz66sJk15eA609eX36LiSmbMTR6t2cQL2gwLfGs+4wnxhyN/06GxLrNE2sPiYM4CJw7DF+nK3f+Egz7f5vW8w2yzaFM4iBGIEA=`
 
 // dataHandler handles the /data endpoint
 func dataHandler(c echo.Context) error {
@@ -138,9 +133,14 @@ func dataHandler(c echo.Context) error {
 	
 	// Get the size without opening the enclave
 	size := protectedEnclave.Size()
-	
+	d,err:=protectedEnclave.Open()
+	if err != nil {
+		return c.JSON(http.StatusInternalServerError, map[string]string{
+			"error": fmt.Sprintf("Failed to open enclave: %v", err),
+		})
+	}
 	return c.JSON(http.StatusOK, map[string]string{
-		"data": "All good",
+		"data": string(d.Bytes()),
 		"size": fmt.Sprintf("%d", size),
 	})
 }
@@ -155,6 +155,7 @@ func main() {
 
 	// Routes
 	e.GET("/data", dataHandler)
+	e.POST("/encrypt", EncryptHandler)
 
 	// Start server
 	port := os.Getenv("PORT")

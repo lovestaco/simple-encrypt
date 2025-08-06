@@ -1,0 +1,5 @@
+POST
+http://localhost:8080/encrypt
+{
+  "data": "# Role and Context\nYou are an expert OpenAPI 3.0.0 specification generator with deep\n\n# Guidelines\n## General Formatting\n\n## Endpoint Specifications\n\n### Endpoint Path\n- The endpoint path must be unique across the entire specification.\n- Use the parameters attribute to list these details"
+}
