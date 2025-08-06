@@ -36,8 +36,9 @@ help:
 	@echo "      For decrypt: If OUTPUT is not specified, it defaults to FILE.dec"
 	@echo "      If KEY is not specified, it uses ENCRYPT_KEY from .env file"
 	@echo "      Make sure to create a .env file with ENCRYPT_KEY=your_key"
+	@echo "      Encrypted output is base64 encoded string (not binary file)"
 
-# Encrypt target
+# Encrypt target - outputs base64 encoded string
 encrypt:
 	@if [ -z "$(FILE)" ]; then \
 		echo "Error: FILE parameter is required"; \
@@ -59,23 +60,26 @@ encrypt:
 	fi
 	@$(eval OUTPUT_FILE := $(if $(OUTPUT),$(OUTPUT),$(FILE).enc))
 	@$(eval KEY := $(if $(KEY),$(KEY),$(ENCRYPT_KEY)))
-	@echo "Encrypting $(FILE) to $(OUTPUT_FILE)..."
+	@echo "Encrypting content of $(FILE) to $(OUTPUT_FILE)..."
 	@echo "Using key: $(KEY)"
-	@openssl enc -aes-256-cbc -salt -in "$(FILE)" -out "$(OUTPUT_FILE)" -k "$(KEY)"
+	@echo "Encrypted content (base64):"
+	@openssl enc -aes-256-cbc -salt -in "$(FILE)" -out /tmp/temp_encrypted -k "$(KEY)" 2>/dev/null && base64 /tmp/temp_encrypted > "$(OUTPUT_FILE)" && rm /tmp/temp_encrypted
 	@if [ $$? -eq 0 ]; then \
 		echo "Encryption completed successfully!"; \
 		echo "Original file: $(FILE)"; \
-		echo "Encrypted file: $(OUTPUT_FILE)"; \
+		echo "Encrypted string file: $(OUTPUT_FILE)"; \
 		echo "Key: $(KEY)"; \
-		ORIGINAL_SIZE=$$(wc -c < "$(FILE)"); \
-		ENCRYPTED_SIZE=$$(wc -c < "$(OUTPUT_FILE)"); \
-		echo "File size: $$ORIGINAL_SIZE bytes -> $$ENCRYPTED_SIZE bytes"; \
+		echo ""; \
+		echo "Encrypted content:"; \
+		cat "$(OUTPUT_FILE)"; \
+		echo ""; \
+		echo "You can copy the above string and paste it anywhere."; \
 	else \
 		echo "Error: Encryption failed!"; \
 		exit 1; \
 	fi
 
-# Decrypt target
+# Decrypt target - reads base64 encoded string
 decrypt:
 	@if [ -z "$(FILE)" ]; then \
 		echo "Error: FILE parameter is required"; \
@@ -98,15 +102,27 @@ decrypt:
 	@$(eval BASE_NAME := $(basename $(FILE)))
 	@$(eval OUTPUT_FILE := $(if $(OUTPUT),$(OUTPUT),$(BASE_NAME).dec))
 	@$(eval KEY := $(if $(KEY),$(KEY),$(ENCRYPT_KEY)))
-	@echo "Decrypting $(FILE) to $(OUTPUT_FILE)..."
+	@echo "Decrypting content from $(FILE) to $(OUTPUT_FILE)..."
 	@echo "Using key: $(KEY)"
-	@openssl enc -aes-256-cbc -d -salt -in "$(FILE)" -out "$(OUTPUT_FILE)" -k "$(KEY)"
+	@base64 -d "$(FILE)" | openssl enc -aes-256-cbc -d -salt -k "$(KEY)" > "$(OUTPUT_FILE)" 2>/dev/null
 	@if [ $$? -eq 0 ]; then \
 		echo "Decryption completed successfully!"; \
-		echo "Encrypted file: $(FILE)"; \
+		echo "Encrypted string file: $(FILE)"; \
 		echo "Decrypted file: $(OUTPUT_FILE)"; \
 		echo "Key: $(KEY)"; \
+		echo ""; \
+		echo "Decrypted content:"; \
+		cat "$(OUTPUT_FILE)"; \
 	else \
 		echo "Error: Decryption failed!"; \
+		echo "Make sure the encrypted content is valid base64 and the key is correct."; \
 		exit 1; \
 	fi 
+
+
+
+build:
+	go build -o liveapi-runner main.go
+
+run: build
+	./liveapi-runner
