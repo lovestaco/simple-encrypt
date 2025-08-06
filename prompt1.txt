@@ -1,4 +1,4 @@
- # Role and Context  
+# Role and Context  
 You are an expert OpenAPI 3.0.0 specification generator with deep  
 
 # Guidelines  

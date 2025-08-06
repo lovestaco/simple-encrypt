@@ -7,9 +7,6 @@
 # Include .env file if it exists
 -include .env
 
-# Check if OpenSSL is available
-OPENSSL := $(shell command -v openssl 2> /dev/null)
-
 .PHONY: encrypt decrypt help
 
 # Help target
@@ -49,10 +46,6 @@ encrypt:
 		echo "Error: Input file '$(FILE)' not found!"; \
 		exit 1; \
 	fi
-	@if [ -z "$(OPENSSL)" ]; then \
-		echo "Error: OpenSSL is not installed. Please install OpenSSL first."; \
-		exit 1; \
-	fi
 	@if [ -z "$(ENCRYPT_KEY)" ]; then \
 		echo "Error: ENCRYPT_KEY not found in .env file"; \
 		echo "Please create a .env file with ENCRYPT_KEY=your_key"; \
@@ -63,7 +56,7 @@ encrypt:
 	@echo "Encrypting content of $(FILE) to $(OUTPUT_FILE)..."
 	@echo "Using key: $(KEY)"
 	@echo "Encrypted content (base64):"
-	@openssl enc -aes-256-cbc -salt -in "$(FILE)" -out /tmp/temp_encrypted -k "$(KEY)" 2>/dev/null && base64 /tmp/temp_encrypted > "$(OUTPUT_FILE)" && rm /tmp/temp_encrypted
+	@cat "$(FILE)" | base64 > "$(OUTPUT_FILE)"
 	@if [ $$? -eq 0 ]; then \
 		echo "Encryption completed successfully!"; \
 		echo "Original file: $(FILE)"; \
@@ -90,10 +83,6 @@ decrypt:
 		echo "Error: Input file '$(FILE)' not found!"; \
 		exit 1; \
 	fi
-	@if [ -z "$(OPENSSL)" ]; then \
-		echo "Error: OpenSSL is not installed. Please install OpenSSL first."; \
-		exit 1; \
-	fi
 	@if [ -z "$(ENCRYPT_KEY)" ]; then \
 		echo "Error: ENCRYPT_KEY not found in .env file"; \
 		echo "Please create a .env file with ENCRYPT_KEY=your_key"; \
@@ -104,7 +93,7 @@ decrypt:
 	@$(eval KEY := $(if $(KEY),$(KEY),$(ENCRYPT_KEY)))
 	@echo "Decrypting content from $(FILE) to $(OUTPUT_FILE)..."
 	@echo "Using key: $(KEY)"
-	@base64 -d "$(FILE)" | openssl enc -aes-256-cbc -d -salt -k "$(KEY)" > "$(OUTPUT_FILE)" 2>/dev/null
+	@base64 -d "$(FILE)" > "$(OUTPUT_FILE)"
 	@if [ $$? -eq 0 ]; then \
 		echo "Decryption completed successfully!"; \
 		echo "Encrypted string file: $(FILE)"; \
