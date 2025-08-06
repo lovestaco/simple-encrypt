@@ -7,7 +7,7 @@
 # Include .env file if it exists
 -include .env
 
-.PHONY: encrypt decrypt help
+.PHONY: encrypt decrypt help api test build run
 
 # Help target
 help:
@@ -41,30 +41,30 @@ encrypt:
 		echo "Error: FILE parameter is required"; \
 		echo "Usage: make encrypt FILE=filename.txt"; \
 		exit 1; \
-	fi
-	@if [ ! -f "$(FILE)" ]; then \
+	fi; \
+	if [ ! -f "$(FILE)" ]; then \
 		echo "Error: Input file '$(FILE)' not found!"; \
 		exit 1; \
-	fi
-	@if [ -z "$(ENCRYPT_KEY)" ]; then \
-		echo "Error: ENCRYPT_KEY not found in .env file"; \
-		echo "Please create a .env file with ENCRYPT_KEY=your_key"; \
+	fi; \
+	KEY_TO_USE="$${KEY:-$${ENCRYPT_KEY}}"; \
+	if [ -z "$$KEY_TO_USE" ]; then \
+		echo "Error: ENCRYPT_KEY not found in .env file and no KEY provided"; \
+		echo "Please create a .env file with ENCRYPT_KEY=your_key or provide KEY=..."; \
 		exit 1; \
-	fi
-	@$(eval OUTPUT_FILE := $(if $(OUTPUT),$(OUTPUT),$(FILE).enc))
-	@$(eval KEY := $(if $(KEY),$(KEY),$(ENCRYPT_KEY)))
-	@echo "Encrypting content of $(FILE) to $(OUTPUT_FILE)..."
-	@echo "Using key: $(KEY)"
-	@echo "Encrypted content (base64):"
-	@cat "$(FILE)" | base64 > "$(OUTPUT_FILE)"
-	@if [ $$? -eq 0 ]; then \
+	fi; \
+	OUTPUT_FILE="$${OUTPUT:-$${FILE}.enc}"; \
+	echo "Encrypting content of $(FILE) to $$OUTPUT_FILE..."; \
+	echo "Using key: $$KEY_TO_USE"; \
+	echo "Encrypted content (base64):"; \
+	cat "$(FILE)" | base64 > "$$OUTPUT_FILE"; \
+	if [ $$? -eq 0 ]; then \
 		echo "Encryption completed successfully!"; \
 		echo "Original file: $(FILE)"; \
-		echo "Encrypted string file: $(OUTPUT_FILE)"; \
-		echo "Key: $(KEY)"; \
+		echo "Encrypted string file: $$OUTPUT_FILE"; \
+		echo "Key: $$KEY_TO_USE"; \
 		echo ""; \
 		echo "Encrypted content:"; \
-		cat "$(OUTPUT_FILE)"; \
+		cat "$$OUTPUT_FILE"; \
 		echo ""; \
 		echo "You can copy the above string and paste it anywhere."; \
 	else \
@@ -78,40 +78,44 @@ decrypt:
 		echo "Error: FILE parameter is required"; \
 		echo "Usage: make decrypt FILE=filename.enc"; \
 		exit 1; \
-	fi
-	@if [ ! -f "$(FILE)" ]; then \
+	fi; \
+	if [ ! -f "$(FILE)" ]; then \
 		echo "Error: Input file '$(FILE)' not found!"; \
 		exit 1; \
-	fi
-	@if [ -z "$(ENCRYPT_KEY)" ]; then \
-		echo "Error: ENCRYPT_KEY not found in .env file"; \
-		echo "Please create a .env file with ENCRYPT_KEY=your_key"; \
+	fi; \
+	KEY_TO_USE="$${KEY:-$${ENCRYPT_KEY}}"; \
+	if [ -z "$$KEY_TO_USE" ]; then \
+		echo "Error: ENCRYPT_KEY not found in .env file and no KEY provided"; \
+		echo "Please create a .env file with ENCRYPT_KEY=your_key or provide KEY=..."; \
 		exit 1; \
-	fi
-	@$(eval BASE_NAME := $(basename $(FILE)))
-	@$(eval OUTPUT_FILE := $(if $(OUTPUT),$(OUTPUT),$(BASE_NAME).dec))
-	@$(eval KEY := $(if $(KEY),$(KEY),$(ENCRYPT_KEY)))
-	@echo "Decrypting content from $(FILE) to $(OUTPUT_FILE)..."
-	@echo "Using key: $(KEY)"
-	@base64 -d "$(FILE)" > "$(OUTPUT_FILE)"
-	@if [ $$? -eq 0 ]; then \
+	fi; \
+	BASE_NAME="$$(basename "$(FILE)" .enc)"; \
+	OUTPUT_FILE="$${OUTPUT:-$${BASE_NAME}.dec}"; \
+	echo "Decrypting content from $(FILE) to $$OUTPUT_FILE..."; \
+	echo "Using key: $$KEY_TO_USE"; \
+	base64 -d "$(FILE)" > "$$OUTPUT_FILE"; \
+	if [ $$? -eq 0 ]; then \
 		echo "Decryption completed successfully!"; \
 		echo "Encrypted string file: $(FILE)"; \
-		echo "Decrypted file: $(OUTPUT_FILE)"; \
-		echo "Key: $(KEY)"; \
+		echo "Decrypted file: $$OUTPUT_FILE"; \
+		echo "Key: $$KEY_TO_USE"; \
 		echo ""; \
 		echo "Decrypted content:"; \
-		cat "$(OUTPUT_FILE)"; \
+		cat "$$OUTPUT_FILE"; \
 	else \
 		echo "Error: Decryption failed!"; \
 		echo "Make sure the encrypted content is valid base64 and the key is correct."; \
 		exit 1; \
-	fi 
-
-
+	fi
 
 build:
 	go build -o liveapi-runner main.go
 
 run: build
 	./liveapi-runner
+
+api:
+	./monitor_api.sh
+
+test:
+	sudo ./test.sh
